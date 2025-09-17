@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clean the Park</title>
+    <style>
+        body {
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            text-align: center;
+            justify-content: center;
+            background: linear-gradient(to bottom, #87ceeb, #05c505);
+            font-family: Arial, Helvetica, sans-serif;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        h1 {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        #bin {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            font-size: 80px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 10px, 20px;
+            transition: transform 0.02s ease-in-out;
+        }
+        
+        #bin.drop {
+            transform: scale(1.2);
+        }
+        
+        .trash {
+            position: absolute;
+            top: 200px;
+            font-size: 40px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        #message,
+        #level {
+            margin-top: 20px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Clean the Park! 🌳🗑️</h1>
+        <div id="bin">🗑️</div>
+        <div>
+            <div id="message"></div>
+            <div id="level"></div>
+        </div>
+
+    </header>
+
+    <script>
+        let level = 1;
+        let recycled = 0;
+        let trashCount = 3;
+        const trashType = ["🍌", "🍕", "💩", "🥑", "🎃"];
+        const bin = document.getElementById("bin");
+        const message = document.getElementById("message");
+        const levelDisplay = document.getElementById("level");
+        let backgroundMusic = new Audio("https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3");
+        backgroundMusic.loop = true;
+        let catchSound = new Audio("https://www.soundjay.com/buttons/sounds/button-09.mp3");
+
+        function createTrash(num) {
+            for (let i = 0; i < num; i++) {
+                const trash = document.createElement("div");
+                trash.classList.add("trash");
+                trash.textContent = trashType[Math.floor(Math.random() * trashType.length)];
+                let size = Math.max(30, 60 - level * 2);
+                trash.style.fontSize = size + "px";
+                trash.style.left = Math.random() * (window.innerWidth - 50) + "px";
+
+                trash.addEventListener("click", () => {
+                    catchTrash(trash);
+                });
+                trash.setAttribute("draggable", true);
+                trash.addEventListener("dragstart", e => {
+                    e.dataTransfer.setData("text/plain", "trash");
+                    e.dataTransfer.setDragImage(trash, 20, 20);
+                    trash.dataset.dragging = "true";
+                });
+                trash.addEventListener("dragend", () => {
+                    trash.dataset.dragging = "false";
+
+
+                });
+                setInterval(() => {
+                    const rect = trash.getBoundingClientRect();
+                    const dx = event ? event.clientX - rect.left : 0;
+                    const dy = event ? event.clientY - rect.top : 0;
+                    if (event && Math.abs(dx) < 80 && Math.abs(dy) < 80) {
+                        trash.style.left = Math.random() * (window.innerWidth - 50) + "px";
+                        trash.style.top = Math.random() * (window.innerHeight - 100) + "px";
+
+
+
+                    }
+                    trash.style.transform = `rotate(${Math.sin(Date.now()/200)*10}deg)`;
+
+
+                }, 1000);
+                document.body.appendChild(trash);
+            }
+        }
+
+        function catchTrash(trash) {
+            catchSound.play();
+            trash.remove();
+            recycled++;
+            bin.classList.add("drop");
+            setTimeout(() => bin.classList.remove("drop"), 200);
+            if (recycled >= trashCount) {
+                levelUp()
+            }
+        }
+        bin.addEventListener("dragover", e => e.preventDefault());
+        bin.addEventListener("drop", e => {
+            e.preventDefault();
+            const dragging = document.querySelector('.trash[draggable="true"][data-dragging="true"]');
+            if (dragging) {
+                catchTrash(dragging);
+            }
+        });
+
+        function levelUp() {
+            level++;
+            recycled = 0;
+            trashCount = 3 + level;
+            message.textContent = "level up! New trash incoming...";
+            createTrash(trashCount);
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            levelDisplay.textContent = `Level:${level} | Recycled: ${recycled}/${trashCount}`;
+        }
+        setInterval(() => {
+            if (Math.random() < 0.1) {
+                const paw = createElement("div");
+                paw.classList.add("paw");
+                paw.textContent = "";
+                paw.style.left = Math.random() * (window.innerWidth - 50) + "px";
+                paw.style.top = Math.random() * (window.innerHeight - 50) + "px";
+                document.body.appendChild(paw);
+                setTimeout(() => paw.remove(), 2000);
+
+                document.querySelectorAll(".trash").forEach(t => {
+                    t.style.left = Math.random() * (window.innerWidth - 50) + "px";
+                    t.style.top = Math.random() * (window.innerHeight - 100) + "px";
+                });
+            }
+        }, 5000);
+
+        function startGame() {
+            if (backgroundMusic.paused) {
+                backgroundMusic.play();
+            }
+            createTrash(trashCount);
+            updateDisplay();
+            message.textContent = "Catch the trash!";
+            window.removeEventListener("click", startGame);
+        }
+        window.addEventListener("click", startGame, {
+            once: true
+        });
+
+        function startGame() {
+            if (backgroundMusic.paused)
+                backgroundMusic.play();
+            recycled = 0;
+            level = 1;
+            trashCount = 3;
+            message.textContent = "Catch the trash! Drag or click them into the bin.";
+            createTrash(trashCount);
+            updateDisplay();
+            chaosLoop();
+        }
+        message.textContent = "Click anywher to start!";
+        levelDisplay.textContent = `Level: ${level} | Recycled: ${recycled}/${trashCount}`;
+
+        window.addEventListener("click", startGame, {
+            once: true
+        });
+    </script>
+
+</body>
+
+</html>
